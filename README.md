@@ -1,5 +1,5 @@
-# Martínkův LEGO stavitel
+# Hravé učení
 
-Návody na stavby z LEGA krok za krokem a stavitelské výzvy.
+Rozcestník s hrami: Opičí počítání a LEGO stavitel.
 
-Otevři na telefonu v Safari a zvol Sdílet → Přidat na plochu.
+Na telefonu otevři v Safari a zvol Sdílet → Přidat na plochu.
