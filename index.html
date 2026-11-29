@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d01712">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LEGO stavitel">
+<title>Martínkův LEGO stavitel</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧱</text></svg>">
+<style>
+[hidden]{display:none!important}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#1d2b44;--muted:#5e6b82;--red:#d01712;--yellow:#f2cd37;--blue:#0055bf;--line:#e3e8f2}
+html{background:#fff6d6}
+body{font-family:"Nunito","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);min-height:100vh;background:radial-gradient(circle at 10% 0,#ffe48a 0,transparent 40%),radial-gradient(circle at 100% 60%,#cfe3ff 0,transparent 45%),#fff8e3;background-attachment:fixed;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+#app{max-width:760px;margin:0 auto;padding:0 14px max(28px,env(safe-area-inset-bottom))}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) 0 10px;background:linear-gradient(#fff8e3ee 70%,#fff8e300)}
+.top .title{flex:1;font-weight:900;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{width:44px;height:44px;border-radius:14px;background:#fff;font-size:20px;box-shadow:0 3px 0 var(--line)}
+.count{background:#fff;border-radius:14px;padding:10px 12px;font-weight:900;box-shadow:0 3px 0 var(--line)}
+.hero{text-align:center;padding:8px 0 16px}
+.hero .emoji{font-size:58px;display:inline-block;animation:wob 2.4s ease-in-out infinite}
+.hero h1{font-size:clamp(28px,8vw,38px);line-height:1.1;margin-top:4px}
+.hero p{color:var(--muted);margin-top:6px;font-size:17px}
+@keyframes wob{50%{transform:rotate(-8deg) translateY(-6px)}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,1fr)}}
+.model{position:relative;background:#fff;border-radius:22px;padding:10px 10px 12px;box-shadow:0 6px 0 var(--line);text-align:center;transition:transform .12s}
+.model:active{transform:translateY(3px)}
+.model canvas{width:100%;height:auto;aspect-ratio:1/1;display:block}
+.model b{display:block;font-size:18px;margin-top:2px}
+.model small{color:var(--muted);font-size:13px}
+.model .ok{position:absolute;top:8px;right:10px;font-size:22px}
+.lvl{letter-spacing:1px}
+.section{font-weight:900;font-size:19px;margin:22px 2px 10px}
+.card{background:#fff;border-radius:22px;padding:14px;box-shadow:0 6px 0 var(--line)}
+.stage{position:relative;background:linear-gradient(#f4f8ff,#e7eefb);border-radius:18px;overflow:hidden}
+.stage canvas{display:block;width:100%;height:auto;aspect-ratio:1/1;touch-action:manipulation}
+.stepno{position:absolute;top:10px;left:10px;background:var(--ink);color:#fff;font-weight:900;font-size:22px;border-radius:14px;padding:6px 14px}
+.rot{position:absolute;top:10px;right:10px;width:48px;height:48px;border-radius:14px;background:#fff;font-size:24px;box-shadow:0 3px 0 var(--line)}
+.dots{display:flex;gap:5px;justify-content:center;margin:12px 0 4px;flex-wrap:wrap}
+.dots span{width:12px;height:12px;border-radius:50%;background:#dfe5f0}
+.dots span.on{background:var(--yellow);outline:2px solid #c9a400}
+.dots span.past{background:#7fc48b}
+.parts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.part{display:flex;align-items:center;gap:6px;background:#fff8dc;border:2px dashed #f2cd37;border-radius:16px;padding:6px 12px 6px 6px;font-weight:900;font-size:18px}
+.part canvas{width:64px;height:64px}
+.part small{display:block;font-size:12px;color:var(--muted);font-weight:700}
+.nav{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:14px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:18px;padding:16px;font-weight:900;font-size:20px;background:var(--red);color:#fff;box-shadow:0 6px 0 #9b0f0b;text-decoration:none;text-align:center}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 #9b0f0b}
+.btn.alt{background:#fff;color:var(--ink);box-shadow:0 6px 0 var(--line)}
+.btn.blue{background:var(--blue);box-shadow:0 6px 0 #003a85}
+.btn.yellow{background:var(--yellow);color:var(--ink);box-shadow:0 6px 0 #c9a400}
+.btn:disabled{opacity:.4}
+.need{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
+.need .part{justify-content:flex-start}
+.tip{background:#eef5ff;border-radius:14px;padding:10px 12px;color:#26467a;font-size:15px;margin-top:12px;line-height:1.45}
+.challenge{text-align:center}
+.challenge .big{font-size:70px}
+.challenge h2{font-size:24px;line-height:1.25;margin:8px 0}
+.timer{font-size:44px;font-weight:900;margin:8px 0;font-variant-numeric:tabular-nums}
+.link{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:14px;box-shadow:0 4px 0 var(--line);text-decoration:none;color:var(--ink);margin-bottom:10px}
+.link .i{font-size:30px}
+.link b{display:block}
+.link small{color:var(--muted)}
+.note{color:var(--muted);font-size:13px;text-align:center;margin-top:16px;line-height:1.5}
+.note a{color:var(--blue);font-weight:800}
+.confetti{position:fixed;top:-30px;font-size:28px;pointer-events:none;animation:fall 2.4s ease-in forwards;z-index:30}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <button class="icon-btn" id="back" aria-label="Zpět" hidden>←</button>
+    <div class="title" id="title">LEGO stavitel</div>
+    <div class="count" id="cnt">🏅 0</div>
+    <button class="icon-btn" id="snd" aria-label="Zvuky">🔊</button>
+  </header>
+  <main id="view"></main>
+</div>
+<script>
+'use strict';
+// ---------- barvy ----------
+const COL = {
+ R:['#d01712','červená'], B:['#0055bf','modrá'], Y:['#f2cd37','žlutá'], G:['#237841','zelená'],
+ W:['#f4f4f4','bílá'], K:['#2a2a2a','černá'], O:['#fe8a18','oranžová'], L:['#a0a5a9','šedá'],
+ N:['#7c503a','hnědá'], C:['#9fd8f5','průhledná'], T:['#e4cd9e','béžová']
+};
+// ---------- modely: kroky -> kostky [x, y, z, šířka, hloubka, barva] ----------
+const MODELS = [
+{id:'duck',name:'Kachnička',e:'🦆',lvl:1,tip:'Zobák přečnívá dopředu – drží jen na dvou výstupcích, tak ho přimáčkni pořádně.',steps:[
+ [[0,1,0,2,2,'O']],
+ [[0,0,1,2,4,'Y']],
+ [[0,0,2,2,4,'Y']],
+ [[0,2,3,2,2,'Y'],[0,0,3,2,1,'Y']],
+ [[0,3,4,2,2,'O'],[0,2,4,2,1,'Y']],
+ [[0,2,5,2,1,'Y'],[0,3,5,1,1,'K'],[1,3,5,1,1,'K']]
+]},
+{id:'car',name:'Závodní auto',e:'🏎️',lvl:1,tip:'Nemáš kola? Černé kostky dole vypadají jako pneumatiky. Když máš LEGO kola, dej je tam!',steps:[
+ [[0,1,0,2,1,'K'],[0,4,0,2,1,'K']],
+ [[0,0,1,2,6,'R']],
+ [[0,0,2,2,1,'R'],[0,1,2,2,2,'R']],
+ [[0,3,2,2,1,'C'],[0,4,2,2,1,'R'],[0,5,2,1,1,'Y'],[1,5,2,1,1,'Y']],
+ [[0,1,3,2,3,'R']]
+]},
+{id:'robot',name:'Robot Bob',e:'🤖',lvl:2,tip:'Ruce (žluté kostky) se připojují zespodu k ramenům – podívej se na obrázek z boku tlačítkem 🔄.',steps:[
+ [[1,0,0,1,2,'K'],[3,0,0,1,2,'K']],
+ [[1,0,1,1,2,'L'],[3,0,1,1,2,'L']],
+ [[1,0,2,3,2,'B']],
+ [[1,0,3,3,2,'B']],
+ [[0,0,4,2,2,'L'],[3,0,4,2,2,'L'],[2,0,4,1,2,'B']],
+ [[0,0,3,1,2,'Y'],[4,0,3,1,2,'Y']],
+ [[1,0,5,3,2,'W']],
+ [[1,1,6,1,1,'K'],[3,1,6,1,1,'K'],[2,0,6,1,1,'R']]
+]},
+{id:'house',name:'Domeček',e:'🏠',lvl:2,tip:'Dveře jsou díra vpředu – nic tam nedávej. Okno je průhledná kostka na boku.',steps:[
+ [[0,0,0,4,4,'G']],
+ [[0,0,1,4,1,'W'],[0,1,1,1,3,'W'],[3,1,1,1,3,'W'],[1,3,1,1,1,'W']],
+ [[0,0,2,4,1,'W'],[0,1,2,1,3,'W'],[3,1,2,1,1,'W'],[3,2,2,1,1,'C'],[3,3,2,1,1,'W'],[1,3,2,1,1,'W']],
+ [[0,0,3,4,1,'W'],[0,1,3,1,2,'W'],[3,1,3,1,2,'W'],[0,3,3,4,1,'W']],
+ [[0,0,4,4,2,'R'],[0,2,4,4,2,'R']],
+ [[0,1,5,4,2,'R'],[3,0,5,1,1,'L']]
+]},
+{id:'rocket',name:'Raketa',e:'🚀',lvl:2,tip:'Raketu postav na stůl, ať nespadne. Průhledná kostka je okénko pro astronauta.',steps:[
+ [[1,1,0,2,2,'W']],
+ [[0,1,0,1,2,'R'],[3,1,0,1,2,'R'],[1,0,0,2,1,'R'],[1,3,0,2,1,'R']],
+ [[1,1,1,2,2,'W']],
+ [[1,1,2,2,2,'W']],
+ [[1,1,3,2,2,'C']],
+ [[1,1,4,2,2,'W']],
+ [[1,1,5,2,2,'R'],[1,1,6,1,1,'R']]
+]},
+{id:'dog',name:'Pejsek Ťapka',e:'🐶',lvl:2,tip:'Nožičky jsou malé kostky 1×1 – když je nemáš, použij 1×2 a pejsek bude jezevčík!',steps:[
+ [[0,0,0,1,1,'N'],[1,0,0,1,1,'N'],[0,3,0,1,1,'N'],[1,3,0,1,1,'N']],
+ [[0,0,1,2,4,'N']],
+ [[0,2,2,2,2,'N'],[0,0,2,1,1,'N']],
+ [[0,2,3,2,3,'N']],
+ [[0,2,4,1,1,'K'],[1,2,4,1,1,'K'],[0,4,4,2,1,'K']]
+]},
+{id:'tree',name:'Jabloňka',e:'🌳',lvl:1,tip:'Červená jablíčka můžeš dát kamkoli, kde je volný výstupek.',steps:[
+ [[1,1,0,2,2,'N']],
+ [[1,1,1,2,2,'N']],
+ [[0,0,2,4,4,'G']],
+ [[1,0,3,2,4,'G'],[0,1,3,1,2,'G'],[3,1,3,1,2,'G'],[0,0,3,1,1,'R'],[3,3,3,1,1,'R']],
+ [[1,1,4,2,2,'G']],
+ [[1,1,5,1,1,'Y']]
+]},
+{id:'tower',name:'Hradní věž',e:'🏰',lvl:3,tip:'Každé patro dej kostky „přes spáru“ – jinak věž povolí. To dělají i opravdoví zedníci!',steps:[
+ [[0,0,0,4,1,'L'],[0,3,0,4,1,'L'],[0,1,0,1,2,'L'],[3,1,0,1,2,'L']],
+ [[0,0,1,1,4,'L'],[3,0,1,1,4,'L'],[1,0,1,2,1,'L'],[1,3,1,2,1,'L']],
+ [[0,0,2,4,1,'L'],[0,3,2,4,1,'L'],[0,1,2,1,2,'L'],[3,1,2,1,2,'L']],
+ [[0,0,3,1,4,'L'],[3,0,3,1,4,'L'],[1,0,3,2,1,'L'],[1,3,3,2,1,'L']],
+ [[0,0,4,1,1,'L'],[3,0,4,1,1,'L'],[0,3,4,1,1,'L'],[3,3,4,1,1,'L']],
+ [[0,0,5,1,1,'R']]
+]},
+{id:'pickup',name:'Velký pick-up',e:'🛻',lvl:3,adv:1,tip:'Podvozek tvoří dvě dlouhé černé kostky 2×8 vedle sebe. Nemáš je? Spoj kratší kostky a přes spáru je zpevni další vrstvou.',steps:[
+ [[0,1,0,1,2,'K'],[3,1,0,1,2,'K'],[0,5,0,1,2,'K'],[3,5,0,1,2,'K']],
+ [[0,0,1,2,8,'L'],[2,0,1,2,8,'L']],
+ [[0,0,2,1,4,'B'],[3,0,2,1,4,'B'],[1,0,2,2,1,'B']],
+ [[0,4,2,4,2,'B'],[0,6,2,4,1,'B']],
+ [[0,7,2,1,1,'Y'],[1,7,2,2,1,'W'],[3,7,2,1,1,'Y']],
+ [[1,1,2,2,2,'O']],
+ [[0,4,3,4,1,'B'],[0,5,3,4,1,'C']],
+ [[0,4,4,4,2,'B']],
+ [[0,5,5,1,1,'Y'],[3,5,5,1,1,'Y']]
+]},
+{id:'blaster',name:'Vesmírná pistole',e:'🔫',lvl:3,adv:1,tip:'Rukojeť stav pořádně pevně, ať ti pistole nepraskne v ruce. Průhledná kostka vpředu je laser!',steps:[
+ [[0,1,0,2,2,'K']],
+ [[0,1,1,2,2,'K']],
+ [[0,1,2,2,2,'K']],
+ [[0,0,3,2,6,'L']],
+ [[0,4,2,2,1,'R']],
+ [[0,1,4,2,4,'L'],[0,0,4,2,1,'K']],
+ [[0,5,4,2,2,'C']],
+ [[0,4,5,1,1,'R'],[1,4,5,1,1,'R']]
+]},
+{id:'ship',name:'Pirátská loď',e:'⛵',lvl:3,adv:1,tip:'Plachta je zeď z dlouhých bílých kostek. Na palubu můžeš posadit figurky – kapitána a piráty!',steps:[
+ [[1,1,0,2,6,'N']],
+ [[0,0,1,2,8,'N'],[2,0,1,2,8,'N']],
+ [[0,0,2,1,8,'N'],[3,0,2,1,8,'N'],[1,0,2,2,1,'N'],[1,7,2,2,1,'N']],
+ [[1,3,2,2,1,'N']],
+ [[0,3,3,4,1,'W']],
+ [[0,3,4,4,1,'W']],
+ [[1,3,5,2,1,'W'],[1,3,6,1,1,'R']],
+ [[0,0,3,4,2,'N']],
+ [[0,5,3,1,1,'K'],[3,5,3,1,1,'K']]
+]},
+{id:'dino',name:'Dinosaurus T-rex',e:'🦖',lvl:3,adv:1,tip:'Spodní čelist a ručičky se připojují zespodu. Když dino padá dopředu, prodluž mu ocas!',steps:[
+ [[3,0,0,1,2,'G'],[5,0,0,1,2,'G']],
+ [[3,0,1,1,2,'G'],[5,0,1,1,2,'G']],
+ [[1,0,2,6,2,'G']],
+ [[2,0,3,6,2,'G'],[0,0,3,2,2,'G']],
+ [[6,0,4,2,2,'G'],[3,0,4,1,1,'O'],[4,1,4,1,1,'O'],[1,0,4,1,1,'O']],
+ [[6,0,5,4,2,'G']],
+ [[8,0,4,2,2,'W']],
+ [[8,0,3,1,1,'G'],[8,1,3,1,1,'G']],
+ [[7,0,6,1,1,'K'],[7,1,6,1,1,'K']]
+]},
+{id:'plane',name:'Letadlo',e:'✈️',lvl:3,adv:1,tip:'Na konci křídel jsou světla: vlevo červené, vpravo zelené – přesně jako u opravdových letadel!',steps:[
+ [[2,2,0,1,1,'K'],[3,2,0,1,1,'K'],[2,6,0,2,1,'K']],
+ [[2,0,1,2,8,'W']],
+ [[2,0,2,2,2,'W'],[2,4,2,2,1,'W'],[2,5,2,2,2,'C'],[2,7,2,2,1,'R']],
+ [[0,2,2,6,2,'B']],
+ [[1,0,3,4,1,'B']],
+ [[2,0,4,1,2,'R']],
+ [[0,2,3,1,1,'R'],[5,2,3,1,1,'G']]
+]},
+{id:'train',name:'Parní lokomotiva',e:'🚂',lvl:3,adv:1,tip:'Komín stav až nakonec. Za lokomotivu můžeš připojit vagon – vymysli ho sám!',steps:[
+ [[0,1,0,1,2,'K'],[3,1,0,1,2,'K'],[0,5,0,1,2,'K'],[3,5,0,1,2,'K']],
+ [[0,0,1,2,8,'K'],[2,0,1,2,8,'K']],
+ [[0,0,2,4,1,'R'],[0,1,2,1,2,'R'],[3,1,2,1,2,'R']],
+ [[0,3,2,2,4,'G'],[2,3,2,2,4,'G'],[0,7,2,4,1,'R']],
+ [[0,0,3,4,1,'R'],[0,1,3,1,1,'C'],[3,1,3,1,1,'C'],[0,2,3,1,1,'R'],[3,2,3,1,1,'R']],
+ [[1,3,3,2,4,'G'],[1,7,3,1,1,'Y'],[2,7,3,1,1,'Y']],
+ [[1,5,4,2,1,'K']],
+ [[0,0,4,4,2,'K'],[0,2,4,4,1,'K']],
+ [[1,5,5,2,1,'K']]
+]},
+{id:'heli',name:'Vrtulník',e:'🚁',lvl:3,adv:1,tip:'Vrtule je dlouhá kostka nahoře. Ocasní rotor je malá červená kostička na konci.',steps:[
+ [[0,4,0,1,4,'K'],[3,4,0,1,4,'K']],
+ [[0,4,1,2,4,'Y'],[2,4,1,2,4,'Y']],
+ [[1,0,2,2,6,'Y']],
+ [[0,4,2,1,2,'Y'],[3,4,2,1,2,'Y'],[0,6,2,4,2,'C']],
+ [[0,4,3,4,4,'Y'],[1,0,3,1,1,'R']],
+ [[1,5,4,1,1,'L']],
+ [[-2,5,5,8,1,'K']]
+]}
+];
+const CHALLENGES = [
+['🦖','Postav dinosaura, který má dlouhý ocas.'],['🛸','Postav vesmírnou loď pro tři mimozemšťany.'],['🐞','Postav zvíře, které má 6 nohou.'],
+['🌉','Postav most, přes který přejede autíčko.'],['🏎️','Postav co nejrychlejší auto – pak ho pošli z kopce!'],['🏠','Postav dům jen ze dvou barev.'],
+['🗼','Postav co nejvyšší věž, která nespadne.'],['🐉','Postav draka s křídly.'],['🚂','Postav vláček se třemi vagóny.'],
+['🍦','Postav zmrzlinu se třemi kopečky.'],['🤖','Postav robota, který má něco v ruce.'],['🌈','Postav duhu ze všech barev, co máš.'],
+['🐟','Postav rybičku a akvárium.'],['🏰','Postav hrad s branou, kterou projede figurka.'],['✈️','Postav letadlo s velkými křídly.'],
+['🎁','Postav dárek pro mámu.'],['🦄','Postav jednorožce pro Aničku.'],['🚀','Postav raketu, ale jen z 10 kostek!'],
+['🙈','Postav něco se zavřenýma očima – pak hádej, co to je.'],['🧸','Postav postýlku pro plyšáka.']
+];
+const LVL = n => '🟨'.repeat(n) + '⬜'.repeat(3 - n);
+
+// ---------- uložení ----------
+let ST = { done: {}, sound: true };
+try { const r = localStorage.getItem('martinLego'); if (r) ST = Object.assign(ST, JSON.parse(r)); } catch (e) {}
+const save = () => { try { localStorage.setItem('martinLego', JSON.stringify(ST)); } catch (e) {} };
+const $ = s => document.querySelector(s);
+const view = $('#view');
+function updCount() { $('#cnt').textContent = '🏅 ' + Object.keys(ST.done).length; }
+updCount();
+let ac;
+function tone(kind) {
+  if (!ST.sound) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+    const seq = kind === 'win' ? [523, 659, 784, 1047, 1319] : kind === 'click' ? [880, 1175] : [330];
+    seq.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .09; o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.06, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + .16); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .18); });
+  } catch (e) {}
+}
+function confetti() { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; for (let i = 0; i < 26; i++) { const e = document.createElement('span'); e.className = 'confetti'; e.textContent = ['🧱', '⭐', '🎉', '🟥', '🟦', '🟨'][i % 6]; e.style.left = Math.random() * 96 + '%'; e.style.animationDelay = Math.random() * .5 + 's'; document.body.appendChild(e); setTimeout(() => e.remove(), 3200); } }
+$('#snd').onclick = () => { ST.sound = !ST.sound; save(); $('#snd').textContent = ST.sound ? '🔊' : '🔇'; };
+$('#snd').textContent = ST.sound ? '🔊' : '🔇';
+
+// ---------- 3D kreslení kostek ----------
+function shade(hex, f) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255; const m = c => Math.max(0, Math.min(255, Math.round(f > 1 ? c + (255 - c) * (f - 1) : c * f))); return `rgb(${m(r)},${m(g)},${m(b)})`; }
+// bricks: [{x,y,z,w,d,c,id,isNew}]
+function rotateBricks(bricks, rot) {
+  let out = bricks.map(b => Object.assign({}, b));
+  for (let r = 0; r < rot; r++) {
+    const maxY = Math.max(...out.map(b => b.y + b.d));
+    out = out.map(b => Object.assign({}, b, { x: maxY - (b.y + b.d), y: b.x, w: b.d, d: b.w }));
+  }
+  return out;
+}
+function cellsOf(bricks) {
+  const map = new Map(), list = [];
+  bricks.forEach(b => { for (let i = 0; i < b.w; i++) for (let j = 0; j < b.d; j++) { const c = { x: b.x + i, y: b.y + j, z: b.z, b }; map.set(c.x + ',' + c.y + ',' + c.z, c); list.push(c); } });
+  return { map, list };
+}
+function drawBricks(cv, bricks, opt = {}) {
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  if (!bricks.length) return;
+  const all = opt.frame || bricks;
+  // měřítko podle rámce (celý model), aby se mezi kroky nehýbal
+  const P = (x, y, z, s, hz) => [(x - y) * s * .866, (x + y) * s * .5 - z * hz];
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  all.forEach(b => { [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.d], [b.x + b.w, b.y + b.d]].forEach(([x, y]) => [b.z, b.z + 1.2].forEach(z => { const [px, py] = P(x, y, z, 1, 1.2); minX = Math.min(minX, px); maxX = Math.max(maxX, px); minY = Math.min(minY, py); maxY = Math.max(maxY, py); })); });
+  const pad = opt.pad || .12;
+  const s = Math.min(W * (1 - 2 * pad) / (maxX - minX), H * (1 - 2 * pad) / (maxY - minY), opt.maxS || 999);
+  const hz = s * 1.2;
+  const ox = W / 2 - (minX + maxX) / 2 * s, oy = H / 2 - (minY + maxY) / 2 * s + (opt.dy || 0);
+  const pt = (x, y, z, lift) => { const [px, py] = P(x, y, z, s, hz); return [ox + px, oy + py - (lift || 0)]; };
+  const { map, list } = cellsOf(bricks);
+  const has = (x, y, z) => map.has(x + ',' + y + ',' + z);
+  const same = (c, x, y, z) => { const n = map.get(x + ',' + y + ',' + z); return n && n.b === c.b; };
+  list.sort((a, b) => (a.x + a.y + a.z) - (b.x + b.y + b.z) || a.z - b.z);
+  const lw = Math.max(1, s * .035);
+  function poly(pts, fill, edges, hl) {
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.strokeStyle = hl ? '#ffcc00' : 'rgba(0,0,0,.35)'; ctx.lineWidth = hl ? lw * 2.4 : lw;
+    edges.forEach((e, i) => { if (!e) return; const a = pts[i], b = pts[(i + 1) % 4]; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); });
+  }
+  list.forEach(c => {
+    const { x, y, z } = c, b = c.b, base = COL[b.c][0], L = b.lift || 0, hl = b.isNew && opt.highlight;
+    const trans = b.c === 'C';
+    ctx.globalAlpha = trans ? .8 : (b.ghost ? .35 : 1);
+    // pravá stěna (+x)
+    if (!has(x + 1, y, z) || L) poly([pt(x + 1, y, z, L), pt(x + 1, y + 1, z, L), pt(x + 1, y + 1, z + 1, L), pt(x + 1, y, z + 1, L)], shade(base, .72), [true, !same(c, x, y + 1, z), true, !same(c, x, y - 1, z)], hl);
+    // levá stěna (+y)
+    if (!has(x, y + 1, z) || L) poly([pt(x, y + 1, z, L), pt(x + 1, y + 1, z, L), pt(x + 1, y + 1, z + 1, L), pt(x, y + 1, z + 1, L)], shade(base, .86), [true, !same(c, x + 1, y, z), true, !same(c, x - 1, y, z)], hl);
+    // horní plocha
+    if (!has(x, y, z + 1) || L) {
+      poly([pt(x, y, z + 1, L), pt(x + 1, y, z + 1, L), pt(x + 1, y + 1, z + 1, L), pt(x, y + 1, z + 1, L)], shade(base, 1.08), [!same(c, x, y - 1, z), !same(c, x + 1, y, z), !same(c, x, y + 1, z), !same(c, x - 1, y, z)], hl);
+      // výstupek
+      const [cx, cy] = pt(x + .5, y + .5, z + 1, L), rx = s * .3 * 1.2247, ry = s * .3 * .7071, sh = hz * .17;
+      ctx.fillStyle = shade(base, .8); ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI); ctx.lineTo(cx - rx, cy - sh); ctx.ellipse(cx, cy - sh, rx, ry, 0, Math.PI, 0, true); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = shade(base, 1.18); ctx.beginPath(); ctx.ellipse(cx, cy - sh, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = lw * .8; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  });
+}
+function bricksUpTo(m, step, rot) {
+  const out = []; let id = 0;
+  m.steps.forEach((st, k) => st.forEach(a => { if (k <= step) out.push({ x: a[0], y: a[1], z: a[2], w: a[3], d: a[4], c: a[5], id: id, isNew: k === step }); id++; }));
+  return rotateBricks(out, rot);
+}
+function allBricks(m, rot) { return bricksUpTo(m, m.steps.length - 1, rot).map(b => Object.assign(b, { isNew: false })); }
+function makeCanvas(px) { const c = document.createElement('canvas'); const dpr = Math.min(window.devicePixelRatio || 1, 2); c.width = c.height = Math.round(px * dpr); return c; }
+function partName(a) { const w = Math.min(a[3], a[4]), d = Math.max(a[3], a[4]); return `${w}×${d}`; }
+function partEl(a, n) {
+  const el = document.createElement('div'); el.className = 'part';
+  const cv = makeCanvas(64); drawBricks(cv, [{ x: 0, y: 0, z: 0, w: Math.max(a[3], a[4]), d: Math.min(a[3], a[4]), c: a[5] }], { pad: .14, maxS: 26 * (cv.width / 64) });
+  el.appendChild(cv); el.insertAdjacentHTML('beforeend', `<span>${n}×<small>${partName(a)} ${COL[a[5]][1]}</small></span>`);
+  return el;
+}
+function groupParts(list) { const g = new Map(); list.forEach(a => { const k = partName(a) + a[5]; g.set(k, { a, n: (g.get(k) ? g.get(k).n : 0) + 1 }); }); return [...g.values()]; }
+
+// ---------- navigace ----------
+const stack = []; let cur = null;
+function go(fn, title, push = true) { if (push && cur) stack.push(cur); cur = { fn, title }; $('#title').textContent = title; $('#back').hidden = !stack.length; view.innerHTML = ''; fn(); scrollTo(0, 0); }
+$('#back').onclick = () => { const p = stack.pop(); if (p) go(p.fn, p.title, false); };
+const h = html => view.insertAdjacentHTML('beforeend', html);
+
+// ---------- domů ----------
+function home() {
+  h(`<section class="hero"><div class="emoji">🧱</div><h1>Ahoj Martínku!</h1><p>Vyber si, co dnes postavíš</p></section><div class="section">🟨 Pro začátek</div><div class="grid" id="g"></div><div class="section">🔥 Pro zkušené stavitele</div><div class="grid" id="g2"></div>
+  <div class="section">🎲 Stavitelské výzvy</div>
+  <button class="link" id="ch" style="width:100%;text-align:left"><span class="i">🎯</span><span><b>Náhodná výzva</b><small>Vymysli a postav podle zadání – na čas!</small></span></button>
+  <p class="note">Nemáš přesně takovou kostku? Nevadí – použij jinou barvu nebo dvě menší. Stavitel si poradí! 💪</p>`);
+  const g = $('#g');
+  MODELS.forEach(m => {
+    const b = document.createElement('button'); b.className = 'model';
+    const cv = makeCanvas(160); drawBricks(cv, allBricks(m, 0), { pad: .1 });
+    b.appendChild(cv);
+    b.insertAdjacentHTML('beforeend', `${ST.done[m.id] ? '<span class="ok">🏅</span>' : ''}<b>${m.e} ${m.name}</b><small class="lvl">${LVL(m.lvl)}</small><br><small>${m.steps.length} kroků</small>`);
+    b.onclick = () => { tone('click'); go(() => intro(m), m.name); };
+    (m.adv ? $('#g2') : g).appendChild(b);
+  });
+  $('#ch').onclick = () => go(challenge, 'Výzva');
+}
+
+// ---------- před stavbou: co potřebuju ----------
+function intro(m) {
+  h(`<div class="card"><div class="stage" id="st"></div><div class="section" style="margin-top:14px">🧺 Připrav si kostky</div><div class="need" id="nd"></div>
+  <div class="tip">💡 ${m.tip}</div><div class="nav" style="grid-template-columns:1fr"><button class="btn" id="go">Jdeme stavět! ▶</button></div></div>`);
+  const cv = makeCanvas(Math.min(560, innerWidth - 60)); $('#st').appendChild(cv); drawBricks(cv, allBricks(m, 0));
+  groupParts(m.steps.flat()).forEach(p => $('#nd').appendChild(partEl(p.a, p.n)));
+  $('#go').onclick = () => { tone('click'); go(() => build(m), m.name); };
+}
+
+// ---------- stavění krok za krokem ----------
+function build(m) {
+  let step = 0, rot = 0, anim;
+  h(`<div class="card"><div class="stage" id="st"><div class="stepno" id="sn"></div><button class="rot" id="rt" aria-label="Otočit">🔄</button></div>
+  <div class="dots" id="dt"></div><div class="parts" id="pt"></div>
+  <div class="nav"><button class="btn alt" id="pv">◀</button><button class="btn" id="nx">Další ▶</button></div></div>`);
+  const cv = makeCanvas(Math.min(560, innerWidth - 60)); $('#st').prepend(cv);
+  function render(lift) {
+    const bricks = bricksUpTo(m, step, rot).map(b => Object.assign(b, { lift: b.isNew ? lift : 0 }));
+    drawBricks(cv, bricks, { frame: allBricks(m, rot), highlight: true });
+  }
+  function show() {
+    $('#sn').textContent = (step + 1) + ' / ' + m.steps.length;
+    $('#dt').innerHTML = m.steps.map((_, k) => `<span class="${k === step ? 'on' : k < step ? 'past' : ''}"></span>`).join('');
+    const pt = $('#pt'); pt.innerHTML = ''; groupParts(m.steps[step]).forEach(p => pt.appendChild(partEl(p.a, p.n)));
+    $('#pv').disabled = step === 0;
+    $('#nx').textContent = step === m.steps.length - 1 ? 'Hotovo! 🎉' : 'Další ▶';
+    cancelAnimationFrame(anim);
+    const start = performance.now(), dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 550, H0 = cv.height * .18;
+    const tick = t => { const k = Math.min(1, (t - start) / dur); const e = 1 - Math.pow(1 - k, 3); const bounce = k < 1 ? H0 * (1 - e) : 0; render(bounce); if (k < 1) anim = requestAnimationFrame(tick); };
+    anim = requestAnimationFrame(tick);
+  }
+  $('#rt').onclick = () => { rot = (rot + 1) % 4; tone('click'); render(0); };
+  $('#pv').onclick = () => { if (step > 0) { step--; show(); } };
+  $('#nx').onclick = () => { if (step < m.steps.length - 1) { step++; tone('click'); show(); } else finish(m); };
+  show();
+}
+function finish(m) {
+  ST.done[m.id] = 1; save(); updCount(); tone('win'); confetti();
+  go(() => {
+    h(`<div class="card" style="text-align:center"><div style="font-size:64px">🏅</div><h2 style="font-size:28px;margin:6px 0">Postaveno!</h2><p style="color:var(--muted);font-size:17px">${m.e} ${m.name} je hotový. Jsi skvělý stavitel!</p><div class="stage" id="st" style="margin-top:12px"></div>
+    <div class="tip">📸 Vyfoť si stavbu a pošli ji mamce! Zkus teď stavbu vylepšit po svém.</div>
+    <div class="nav" style="grid-template-columns:1fr 1fr"><button class="btn alt" id="again">🔁 Znovu</button><button class="btn blue" id="home">Další stavba</button></div></div>`);
+    const cv = makeCanvas(Math.min(560, innerWidth - 60)); $('#st').appendChild(cv);
+    let rot = 0; const spin = () => { if (!document.body.contains(cv)) return; drawBricks(cv, allBricks(m, rot)); rot = (rot + 1) % 4; setTimeout(spin, 900); }; spin();
+    $('#again').onclick = () => go(() => build(m), m.name, false);
+    $('#home').onclick = () => { stack.length = 0; cur = null; go(home, 'LEGO stavitel'); };
+  }, 'Hurá!', false);
+}
+
+// ---------- výzvy ----------
+function challenge() {
+  let t = null, sec = 0;
+  h(`<div class="card challenge"><div class="big" id="ce"></div><h2 id="ct"></h2><div class="timer" id="tm">5:00</div>
+  <div class="nav" style="grid-template-columns:1fr 1fr"><button class="btn alt" id="nw">🎲 Jiná</button><button class="btn yellow" id="sg">⏱️ Start</button></div>
+  <p class="note">Máš 5 minut. Až budeš hotový, ukaž stavbu ostatním!</p></div>`);
+  function pickOne() { const c = CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)]; $('#ce').textContent = c[0]; $('#ct').textContent = c[1]; stop(); sec = 300; draw(); tone('click'); }
+  function draw() { $('#tm').textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+  function stop() { clearInterval(t); t = null; $('#sg').textContent = '⏱️ Start'; }
+  $('#nw').onclick = pickOne;
+  $('#sg').onclick = () => {
+    if (t) { stop(); return; }
+    $('#sg').textContent = '⏸️ Pauza';
+    t = setInterval(() => { if (!document.body.contains($('#tm'))) return clearInterval(t); sec--; draw(); if (sec <= 0) { stop(); tone('win'); confetti(); $('#tm').textContent = 'Čas! 🎉'; } }, 1000);
+  };
+  pickOne();
+}
+
+go(home, 'LEGO stavitel');
+</script>
+</body>
+</html>
